@@ -82,7 +82,8 @@ Start from the board's [`pxt.json`](https://github.com/UNB-ECE/pxt-unbdev-board/
     "license": "MIT",
     "authors": ["UNB ECE"],
     "dependencies": {
-        "core": "*"
+        "core": "*",
+        "unbdev-board": "github:unb-ece/pxt-unbdev-board#v0.3.0"
     },
     "files": [
         "README.md",
@@ -100,16 +101,7 @@ Start from the board's [`pxt.json`](https://github.com/UNB-ECE/pxt-unbdev-board/
 }
 ```
 
-If the extension calls UNBdev.board APIs, pin an approved board release:
-
-```json
-"dependencies": {
-    "core": "*",
-    "unbdev-board": "github:unb-ece/pxt-unbdev-board#v0.3.0"
-}
-```
-
-Never use `main` as the dependency version. Copy the board's `disablesVariants: ["mbdal"]` only when your extension has the same micro:bit V2 constraint.
+The `unbdev-board` dependency is needed only when the extension calls UNBdev.board APIs; pin an approved release as the example shows. Never use `main` as the dependency version. Copy the board's `disablesVariants: ["mbdal"]` only when your extension has the same micro:bit V2 constraint.
 
 > [!IMPORTANT]
 > Write GitHub package references with the canonical lowercase `owner/repo`, as the
