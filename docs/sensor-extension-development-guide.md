@@ -82,7 +82,8 @@ Start from the board's [`pxt.json`](https://github.com/UNB-ECE/pxt-unbdev-board/
     "license": "MIT",
     "authors": ["UNB ECE"],
     "dependencies": {
-        "core": "*"
+        "core": "*",
+        "unbdev-board": "github:unb-ece/pxt-unbdev-board#v0.3.0"
     },
     "files": [
         "README.md",
@@ -100,16 +101,7 @@ Start from the board's [`pxt.json`](https://github.com/UNB-ECE/pxt-unbdev-board/
 }
 ```
 
-If the extension calls UNBdev.board APIs, pin an approved board release:
-
-```json
-"dependencies": {
-    "core": "*",
-    "unbdev-board": "github:unb-ece/pxt-unbdev-board#v0.3.0"
-}
-```
-
-Never use `main` as the dependency version. Copy the board's `disablesVariants: ["mbdal"]` only when your extension has the same micro:bit V2 constraint.
+The `unbdev-board` dependency is needed only when the extension calls UNBdev.board APIs; pin an approved release as the example shows. Never use `main` as the dependency version. Copy the board's `disablesVariants: ["mbdal"]` only when your extension has the same micro:bit V2 constraint.
 
 > [!IMPORTANT]
 > Write GitHub package references with the canonical lowercase `owner/repo`, as the
@@ -178,7 +170,7 @@ The starting manifest lists only the files that exist. Section 4 adds the rest a
 
 ## 3. Open the Repository in the UNB IDE
 
-1. Open the deployed editor: [https://d200xhrnashxy5.cloudfront.net](https://d200xhrnashxy5.cloudfront.net).
+1. Open the deployed editor: [https://www.unbdevboard.ca](https://www.unbdevboard.ca).
 2. On the Home page, select **Import**, then **Your GitHub Repo...**.
 3. If prompted, select **Sign in with GitHub** and authorize repository access. The dialog reopens after the redirect; the editor never asks for a password or personal access token.
 4. Select **Repository** (`UNB-ECE/pxt-unbdev-ultrasonic`), **Branch** (`main`), and **Project folder** (**Top level**).
@@ -397,7 +389,7 @@ You need a GitHub account with access to UNB-ECE, its numeric ID on the administ
 3. If signed out, select **Sign in with GitHub**. You return to `/extension-manager`.
 4. If the page says your account cannot manage extensions, select **Copy ID** and ask the administrator to add the number to `AdminGitHubIds`.
 5. The question-mark icon in the app bar opens the
-   [in-app help page](https://d200xhrnashxy5.cloudfront.net/help.html).
+   [in-app help page](https://www.unbdevboard.ca/help.html).
 
 ![Extension Manager workspace](assets/extension-manager/workspace.png)
 
