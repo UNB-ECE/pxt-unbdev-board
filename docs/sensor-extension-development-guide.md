@@ -105,11 +105,23 @@ If the extension calls UNBdev.board APIs, pin an approved board release:
 ```json
 "dependencies": {
     "core": "*",
-    "unbdev-board": "github:UNB-ECE/pxt-unbdev-board#v0.3.0"
+    "unbdev-board": "github:unb-ece/pxt-unbdev-board#v0.3.0"
 }
 ```
 
 Never use `main` as the dependency version. Copy the board's `disablesVariants: ["mbdal"]` only when your extension has the same micro:bit V2 constraint.
+
+> [!IMPORTANT]
+> Write GitHub package references with the canonical lowercase `owner/repo`, as the
+> repository list, the project templates, and the runtime catalog do. MakeCode
+> compares GitHub dependency specs case-sensitively: `github:UNB-ECE/pxt-unbdev-board#v0.3.0`
+> and `github:unb-ece/pxt-unbdev-board#v0.3.0` are different packages. If a project
+> already holds one form, adding an extension that declares the other opens
+> **Some extensions will be removed** and offers to remove the installed board. A
+> requested tag newer than the installed one triggers the same prompt, so pin a tag
+> student projects already have, or update the board first. The rule applies to
+> `pxt.json` dependencies, `package` fences in help pages, and tutorial dependency
+> blocks.
 
 > [!IMPORTANT]
 > A TypeScript file that exists but is not listed in `pxt.json` contributes no blocks, and `pxt test` can still pass. The board's CI checks every top-level `.ts` file against the manifest for this reason.
@@ -251,7 +263,7 @@ basic.showNumber(distance)
 ```
 
 ```package
-unbdev-ultrasonic=github:UNB-ECE/pxt-unbdev-ultrasonic
+unbdev-ultrasonic=github:unb-ece/pxt-unbdev-ultrasonic
 ```
 ````
 
@@ -486,6 +498,7 @@ Publish a final release tag, add a replacement notice to the README, hide the ex
 | **Create release** missing | Local changes pending, not on `main`/`master`, or the import's branch marker is showing | Commit and push, switch to the default branch, or make one dashboard commit |
 | Release choices are not what I expected | Choices are patch/minor/major from the newest remote tag | Choose the closest correct bump, or create the exact tag with Git |
 | Student install fails | Private or archived repository, invalid manifest, missing tag, renamed repository, or unsupported target | Make it public, fix the manifest, publish a release, update the catalog |
+| "Some extensions will be removed" when adding an extension | Its GitHub dependency spec differs from the installed one: the `owner/repo` casing differs, or it requests a newer tag | Use the canonical lowercase `owner/repo` in the dependency, pin a tag the project already has, or update the board first |
 | Blocks missing after install | A source file is missing from `pxt.json`, or the extension did not compile | Register the file, run `pxt build` / `pxt test`, publish a tag |
 | Version did not update | The student project pins the old tag | Publish a new tag; remove and re-add the extension |
 
