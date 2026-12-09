@@ -126,6 +126,38 @@ for (let i = 0; i < 128; i++) oversized += "x"
 control.assert(UNBdevBoardWiFi.buildPublishPacket("topic", oversized).length == 0,
     "oversized packet rejected")
 
+// Simulator protocol: pure JSON builders shared with the simx panel. These
+// run on every build, so a channel or schema drift fails compilation tests.
+control.assert(UNBdevSimx.channel() == "unb-ece/pxt-unbdev-board", "simx channel")
+control.assert(UNBdevSimx.buildInitJson() ==
+    '{"v":1,"type":"init","caps":["blixel","motors"]}', "simx init message")
+
+let simBlixel = UNBdevSimx.buildBlixelJson()
+control.assert(simBlixel.indexOf('"v":1') == 1, "simx blixel version")
+control.assert(simBlixel.indexOf('"pixels":[0,0,0,0,0]') >= 0, "simx blixel idle pixels")
+control.assert(simBlixel.indexOf('"brightness":255') >= 0, "simx blixel brightness")
+
+let simForward = UNBdevSimx.buildMotorJson(
+    UNBdevMotor.Motor.Left, UNBdevMotor.Direction.Forward, 120)
+control.assert(simForward.indexOf('"motor":"left"') >= 0, "simx motor side")
+control.assert(simForward.indexOf('"direction":"forward"') >= 0, "simx motor direction")
+control.assert(simForward.indexOf('"speed":100') >= 0, "simx motor speed clamped")
+
+let simBrake = UNBdevSimx.buildMotorJson(
+    UNBdevMotor.Motor.Right, UNBdevMotor.Direction.Brake, 75)
+control.assert(simBrake.indexOf('"speed":0') >= 0, "simx brake speed zero")
+
+control.assert(UNBdevSimx.buildMotorEnabledJson(true).indexOf('"enabled":true') >= 0,
+    "simx motor enabled")
+
+let simState = UNBdevSimx.buildStateJson()
+control.assert(simState.indexOf('"type":"state"') >= 0, "simx state type")
+control.assert(simState.indexOf('"enabled":false') >= 0, "simx motors idle")
+control.assert(simState.indexOf('"left":{"direction":"brake","speed":0}') >= 0,
+    "simx left motor idle")
+control.assert(simState.indexOf('"right":{"direction":"brake","speed":0}') >= 0,
+    "simx right motor idle")
+
 // Representative public API program; deliberately not called because it
 // requires physical hardware and project-supplied credentials.
 function compileWiFiMqttProgram(ssid: string, password: string, server: string): void {

@@ -65,6 +65,9 @@ namespace UNBdevBLiXel {
     function show(): void {
         UNBdevBoard.sendCommand(STRIP_PIN, UNBdevBoard.Module.BLiXel,
             FunctionId.Show, STRIP_BOARD, STRIP_PORT)
+        // Every public BLiXel operation funnels through here after updating
+        // the buffer, so the simulator sees exactly what the controller does.
+        UNBdevSimx.sendBlixel()
     }
 
     function writeBuffer(): void {
@@ -287,4 +290,11 @@ namespace UNBdevBLiXel {
     export function green(colour: number): number { return (colour >> 8) & 0xff }
     //% blockHidden=true
     export function blue(colour: number): number { return colour & 0xff }
+
+    // Simulator snapshots; read-only views of the commanded display state.
+    //% blockHidden=true
+    export function simPixels(): Buffer { return pixels }
+
+    //% blockHidden=true
+    export function simBrightness(): number { return brightness }
 }

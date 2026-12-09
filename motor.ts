@@ -45,6 +45,29 @@ namespace UNBdevMotor {
         return Math.max(0, Math.round(duration))
     }
 
+    // Commanded state, kept for simulator snapshots. Hardware behavior is
+    // unchanged: the controller receives exactly the payloads it always did.
+    let simDriverEnabled = false
+    let simLeftDirection = Direction.Brake
+    let simLeftSpeed = 0
+    let simRightDirection = Direction.Brake
+    let simRightSpeed = 0
+
+    //% blockHidden=true
+    export function simEnabled(): boolean {
+        return simDriverEnabled
+    }
+
+    //% blockHidden=true
+    export function simDirection(motor: Motor): Direction {
+        return motor == Motor.Left ? simLeftDirection : simRightDirection
+    }
+
+    //% blockHidden=true
+    export function simSpeed(motor: Motor): number {
+        return motor == Motor.Left ? simLeftSpeed : simRightSpeed
+    }
+
     /** Build a motor payload for compile-time protocol tests. */
     //% blockHidden=true
     export function buildPayload(motor: Motor, direction: Direction,
@@ -56,6 +79,15 @@ namespace UNBdevMotor {
     }
 
     function send(motor: Motor, direction: Direction, speed: number): void {
+        const commandedSpeed = direction == Direction.Brake ? 0 : safeSpeed(speed)
+        if (motor == Motor.Left) {
+            simLeftDirection = direction
+            simLeftSpeed = commandedSpeed
+        } else {
+            simRightDirection = direction
+            simRightSpeed = commandedSpeed
+        }
+
         UNBdevBoard.sendBuffer(
             UNBdevBoard.Pin.PWM,
             UNBdevBoard.Module.Motor,
@@ -64,6 +96,7 @@ namespace UNBdevMotor {
             UNBdevBoard.Board.Integrated,
             UNBdevBoard.Port.BuiltIn
         )
+        UNBdevSimx.sendMotor(motor, direction, commandedSpeed)
     }
 
     /** Enable or disable the integrated motor driver. */
@@ -80,6 +113,8 @@ namespace UNBdevMotor {
             UNBdevBoard.Board.Integrated,
             UNBdevBoard.Port.BuiltIn
         )
+        simDriverEnabled = state == State.Enabled
+        UNBdevSimx.sendMotorEnabled(simDriverEnabled)
     }
 
     /** Run one motor in an explicit direction at 0-100 percent speed. */
