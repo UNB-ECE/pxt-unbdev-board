@@ -150,7 +150,9 @@ namespace UNBdevSimx {
         send(buildStateJson())
     }
 
-    //% shim=TD_NOOP
+    // Not marked TD_NOOP: a shim function cannot be passed as a value to
+    // `onReceived`. It is only reachable from `register()`, whose body is
+    // erased on native builds, and its only side effect is the TD_NOOP send.
     function handleMessage(message: Buffer): void {
         // The panel asks for a snapshot after it mounts. The initial message
         // can be lost when it creates the iframe, so this reply carries the
