@@ -10,7 +10,10 @@
  * Only what this hardware actually has is offered. The controller exposes two
  * Click sockets -- A and B -- on the single integrated board. The b.Board's
  * expansion boards (1..20) and its Click sockets C..G are not present, so no
- * blocks are offered for them.
+ * blocks are offered for them. The student-facing Click functions keep
+ * b.Board's parameter order: the board selector comes immediately before the
+ * Click socket. The public BoardID enum exposes only the integrated board for
+ * now, leaving other board IDs available without another breaking change.
  *
  * Blocks reach the sockets through the controller, never through micro:bit
  * pins directly. That is deliberate: the sockets are wired to the controller,
@@ -20,6 +23,19 @@
 //% color=#9E4894 icon="" block="UNBdev.board Click"
 //% weight=300
 namespace UNBdevClick {
+    /**
+     * Board controller that owns a Click socket.
+     *
+     * Only the integrated UNBdev.board controller is present on this hardware.
+     * The enum value matches the controller's Board.Integrated value (0), and
+     * further board IDs can be added later without changing the Click function
+     * parameter order.
+     */
+    export enum BoardID {
+        //% block="UNBdev.board"
+        Integrated = 0
+    }
+
     /** Click socket on the UNBdev.board. */
     export enum Socket {
         //% block="A"
@@ -101,20 +117,35 @@ namespace UNBdevClick {
         None = 3
     }
 
+    /** Map a Click socket to the controller port that owns it. */
     function portFor(socket: Socket): UNBdevBoard.Port {
         return socket == Socket.B ? UNBdevBoard.Port.ClickB : UNBdevBoard.Port.ClickA
     }
 
+    /**
+     * Convert the public board selector to the controller's board enum.
+     *
+     * BoardID and UNBdevBoard.Board share the same numeric values by design; the
+     * cast keeps the public block parameter decoupled from the internal enum.
+     */
+    function asBoard(board: BoardID): UNBdevBoard.Board {
+        return board as number as UNBdevBoard.Board
+    }
+
     // ClickPin, AnalogSignal and PwmSignal repeat the controller's mikroBUS
     // signal masks exactly, so routing them is a re-typing, not a translation.
+
+    /** Re-type a public ClickPin mask as the controller's digital pin mask. */
     function asPin(pin: ClickPin): UNBdevBoard.Pin {
         return pin as number as UNBdevBoard.Pin
     }
 
+    /** Re-type a public AnalogSignal mask as the controller's analog pin mask. */
     function asAnalogPin(pin: AnalogSignal): UNBdevBoard.AnalogPin {
         return pin as number as UNBdevBoard.AnalogPin
     }
 
+    /** Re-type a public PwmSignal mask as the controller's PWM pin mask. */
     function asPwmPin(pin: PwmSignal): UNBdevBoard.PwmPin {
         return pin as number as UNBdevBoard.PwmPin
     }
@@ -125,115 +156,115 @@ namespace UNBdevClick {
      * The signal must already be an output; set that with "set pin ... to
      * output". Writing does not change the direction.
      */
-    //% block="UNBdev.board write pin $pin to $value on Click $socket"
+    //% block="UNBdev.board write pin $pin to $value on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=100
     //% help=github:unbdev-board/docs/reference/control/write-pin
-    export function writePin(pin: ClickPin, value: number, socket: Socket): void {
+    export function writePin(pin: ClickPin, value: number, board: BoardID, socket: Socket): void {
         UNBdevBoard.digitalWrite(asPin(pin), value ? 1 : 0,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Read whether a Click signal is high. */
-    //% block="UNBdev.board digital read pin $pin on Click $socket"
+    //% block="UNBdev.board digital read pin $pin on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=95
     //% help=github:unbdev-board/docs/reference/control/digital-read-pin
-    export function digitalReadPin(pin: ClickPin, socket: Socket): number {
+    export function digitalReadPin(pin: ClickPin, board: BoardID, socket: Socket): number {
         return UNBdevBoard.digitalRead(asPin(pin),
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Read a Click signal as an analog value. */
-    //% block="UNBdev.board read analog pin $pin on Click $socket"
+    //% block="UNBdev.board read analog pin $pin on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=90
     //% help=github:unbdev-board/docs/reference/control/analog-read-pin
-    export function analogReadPin(pin: AnalogSignal, socket: Socket): number {
+    export function analogReadPin(pin: AnalogSignal, board: BoardID, socket: Socket): number {
         return UNBdevBoard.analogRead(asAnalogPin(pin),
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Choose whether a Click signal is an input or an output. */
-    //% block="UNBdev.board set pin $pin to $mode on Click $socket"
+    //% block="UNBdev.board set pin $pin to $mode on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=85
     //% help=github:unbdev-board/docs/reference/control/set-pin-mode
-    export function setPinMode(pin: ClickPin, mode: PinMode, socket: Socket): void {
+    export function setPinMode(pin: ClickPin, mode: PinMode, board: BoardID, socket: Socket): void {
         UNBdevBoard.setPinDirection(asPin(pin), mode as number as UNBdevBoard.PinDirection,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Apply a pull resistor to a Click input. */
-    //% block="UNBdev.board set pin $pin pull $pull on Click $socket"
+    //% block="UNBdev.board set pin $pin pull $pull on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=80
     //% help=github:unbdev-board/docs/reference/control/set-pin-pull
-    export function setPinPull(pin: ClickPin, pull: PinPull, socket: Socket): void {
+    export function setPinPull(pin: ClickPin, pull: PinPull, board: BoardID, socket: Socket): void {
         UNBdevBoard.setPull(asPin(pin), pull as number as UNBdevBoard.PullDirection,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Set the PWM duty cycle on a Click signal, as a percentage. */
-    //% block="UNBdev.board set PWM on pin $pin to $percent % on Click $socket"
+    //% block="UNBdev.board set PWM on pin $pin to $percent % on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="PWM"
     //% percent.defl=50
     //% weight=70
     //% help=github:unbdev-board/docs/reference/control/set-pwm-duty
-    export function setPwmDuty(pin: PwmSignal, percent: number, socket: Socket): void {
+    export function setPwmDuty(pin: PwmSignal, percent: number, board: BoardID, socket: Socket): void {
         UNBdevBoard.setPwmDuty(asPwmPin(pin), percent,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Set the PWM frequency on a Click signal, in hertz. */
-    //% block="UNBdev.board set PWM frequency on pin $pin to $frequency Hz on Click $socket"
+    //% block="UNBdev.board set PWM frequency on pin $pin to $frequency Hz on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="PWM" advanced=true
     //% frequency.defl=1000
     //% weight=65
     //% help=github:unbdev-board/docs/reference/control/set-pwm-frequency
-    export function setPwmFrequency(pin: PwmSignal, frequency: number, socket: Socket): void {
+    export function setPwmFrequency(pin: PwmSignal, frequency: number, board: BoardID, socket: Socket): void {
         UNBdevBoard.setPwmFrequency(asPwmPin(pin), frequency,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Send text out of a Click socket's UART. */
-    //% block="UNBdev.board send string $text on Click $socket"
+    //% block="UNBdev.board send string $text on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="UART"
     //% weight=60
     //% help=github:unbdev-board/docs/reference/control/uart-send-string
-    export function uartSendString(text: string, socket: Socket): void {
+    export function uartSendString(text: string, board: BoardID, socket: Socket): void {
         UNBdevBoard.uartWriteString(text,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Read whatever text is waiting on a Click socket's UART. */
-    //% block="UNBdev.board read string on Click $socket"
+    //% block="UNBdev.board read string on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="UART"
     //% weight=55
     //% help=github:unbdev-board/docs/reference/control/uart-read-string
-    export function uartReadString(socket: Socket): string {
+    export function uartReadString(board: BoardID, socket: Socket): string {
         return UNBdevBoard.uartReadString(
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 
     /** Whether a Click socket's UART has data waiting. */
-    //% block="UNBdev.board is UART data available on Click $socket"
+    //% block="UNBdev.board is UART data available on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="UART"
     //% weight=50
     //% help=github:unbdev-board/docs/reference/control/uart-data-available
-    export function uartDataAvailable(socket: Socket): boolean {
+    export function uartDataAvailable(board: BoardID, socket: Socket): boolean {
         return UNBdevBoard.uartAvailable(
-            UNBdevBoard.Board.Integrated, portFor(socket)) > 0
+            asBoard(board), portFor(socket)) > 0
     }
 
     /** Set the UART baud rate for a Click socket. */
-    //% block="UNBdev.board set UART baud to $baud on Click $socket"
+    //% block="UNBdev.board set UART baud to $baud on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="UART" advanced=true
     //% baud.defl=115200
     //% weight=45
     //% help=github:unbdev-board/docs/reference/control/uart-set-baud
-    export function uartSetBaud(baud: number, socket: Socket): void {
+    export function uartSetBaud(baud: number, board: BoardID, socket: Socket): void {
         UNBdevBoard.uartSetBaud(baud,
-            UNBdevBoard.Board.Integrated, portFor(socket))
+            asBoard(board), portFor(socket))
     }
 }
