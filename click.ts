@@ -206,7 +206,7 @@ namespace UNBdevClick {
     }
 
     /** Set the PWM duty cycle on a Click signal, as a percentage. */
-    //% block="UNBdev.board set PWM on pin $pin to $percent % on $board Click $socket"
+    //% block="UNBdev.board set PWM on pin $pin to $percent \\% on $board Click $socket"
     //% blockNamespace=UNBDev subcategory="Control" group="PWM"
     //% percent.defl=50
     //% weight=70
