@@ -48,6 +48,9 @@ jobs:
           fi
           echo "ok: $(echo "$present" | wc -l) source file(s), all registered"
 
+      - name: Check block annotations for unescaped percent signs
+        run: node scripts/check-block-annotations.mjs
+
       - name: Install PXT CLI
         run: npm install
 
