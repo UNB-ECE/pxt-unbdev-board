@@ -300,7 +300,7 @@ namespace UNBdevBoardWiFi {
                 UNBdevBoard.EventIndex.UartReceive), 0, function () { dispatch(board) })
             eventStarted[board] = true
         }
-        if (connected) subscribe(topic, board)
+        if (connected[board]) subscribe(topic, board)
     }
 
     function dispatch(board: number = 0): void {
