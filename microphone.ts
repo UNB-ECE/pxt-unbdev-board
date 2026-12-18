@@ -27,27 +27,27 @@ namespace UNBdevBoardMic {
     let currentThreshold = DEFAULT_THRESHOLD
     let initialized = false
 
-    function command(functionId: MicrophoneFunction, data: number[] = null): void {
+    function command(functionId: MicrophoneFunction, data: number[] = null, board: number = 0): void {
         if (data) {
             UNBdevBoard.sendData(UNBdevBoard.Pin.AN,
                 UNBdevBoard.Module.Microphone, functionId, data,
-                UNBdevBoard.Board.Integrated, UNBdevBoard.Port.BuiltIn)
+                board as UNBdevBoard.Board, UNBdevBoard.Port.BuiltIn)
         } else {
             UNBdevBoard.sendCommand(UNBdevBoard.Pin.AN,
                 UNBdevBoard.Module.Microphone, functionId,
-                UNBdevBoard.Board.Integrated, UNBdevBoard.Port.BuiltIn)
+                board as UNBdevBoard.Board, UNBdevBoard.Port.BuiltIn)
         }
     }
 
-    function read(functionId: MicrophoneFunction): number {
+    function read(functionId: MicrophoneFunction, board: number = 0): number {
         return UNBdevBoard.readData16(UNBdevBoard.Pin.AN,
             UNBdevBoard.Module.Microphone, functionId, null,
-            UNBdevBoard.Board.Integrated, UNBdevBoard.Port.BuiltIn)
+            board as UNBdevBoard.Board, UNBdevBoard.Port.BuiltIn)
     }
 
-    function initialize(): void {
+    function initialize(board: number): void {
         if (initialized) return
-        setEnabled(State.Enabled)
+        setEnabled(State.Enabled, board)
         initialized = true
     }
 
@@ -57,9 +57,9 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone"
     //% weight=60
     //% help=github:unbdev-board/docs/reference/microphone/set-enabled
-    export function setEnabled(state: State): void {
-        setThreshold(currentThreshold)
-        command(MicrophoneFunction.Enable, [state])
+    export function setEnabled(state: State, board: number = 0): void {
+        setThreshold(currentThreshold, board)
+        command(MicrophoneFunction.Enable, [state], board)
         updateBaseline()
     }
 
@@ -69,8 +69,8 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone" advanced=true
     //% weight=50
     //% help=github:unbdev-board/docs/reference/microphone/update-baseline
-    export function updateBaseline(): void {
-        command(MicrophoneFunction.SetBaseline)
+    export function updateBaseline(board: number = 0): void {
+        command(MicrophoneFunction.SetBaseline, null, board)
     }
 
     /** Read the RMS sound level measured by the integrated microphone. */
@@ -79,9 +79,9 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone"
     //% weight=100
     //% help=github:unbdev-board/docs/reference/microphone/sound-level
-    export function soundLevel(): number {
-        initialize()
-        return read(MicrophoneFunction.RmsLevel)
+    export function soundLevel(board: number = 0): number {
+        initialize(board)
+        return read(MicrophoneFunction.RmsLevel, board)
     }
 
     /** Set the sound level that raises a loud-sound event. */
@@ -91,11 +91,11 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone"
     //% weight=80
     //% help=github:unbdev-board/docs/reference/microphone/set-threshold
-    export function setThreshold(threshold: number): void {
+    export function setThreshold(threshold: number, board: number = 0): void {
         threshold = Math.round(Math.constrain(threshold, 1, 65535))
         currentThreshold = threshold
         command(MicrophoneFunction.SetThreshold,
-            [threshold & 0xff, (threshold >> 8) & 0xff])
+            [threshold & 0xff, (threshold >> 8) & 0xff], board)
     }
 
     /** Return true when the firmware's microphone threshold flag is set. */
@@ -104,8 +104,8 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone"
     //% weight=40
     //% help=github:unbdev-board/docs/reference/microphone/threshold-reached
-    export function thresholdReached(): boolean {
-        return read(MicrophoneFunction.ThresholdFlag) == 1
+    export function thresholdReached(board: number = 0): boolean {
+        return read(MicrophoneFunction.ThresholdFlag, board) == 1
     }
 
     /** Clear the firmware's microphone threshold flag. */
@@ -114,8 +114,8 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone" advanced=true
     //% weight=30
     //% help=github:unbdev-board/docs/reference/microphone/clear-threshold-flag
-    export function clearThresholdFlag(): void {
-        command(MicrophoneFunction.ClearThresholdFlag)
+    export function clearThresholdFlag(board: number = 0): void {
+        command(MicrophoneFunction.ClearThresholdFlag, null, board)
     }
 
     /** Run a handler when the integrated microphone detects a loud sound. */
@@ -125,17 +125,17 @@ namespace UNBdevBoardMic {
     //% blockNamespace=UNBDev subcategory="Microphone"
     //% weight=90
     //% help=github:unbdev-board/docs/reference/microphone/on-loud-sound
-    export function onLoudSound(handler: () => void): void {
-        initialize()
+    export function onLoudSound(handler: () => void, board: number = 0): void {
+        initialize(board)
         UNBdevBoard.enableEvent(UNBdevBoard.EventMask.MicrophoneThreshold,
-            UNBdevBoard.Board.Integrated, UNBdevBoard.Port.BuiltIn)
+            board as UNBdevBoard.Board, UNBdevBoard.Port.BuiltIn)
         control.onEvent(UNBdevBoard.eventBusSource(
-            UNBdevBoard.Board.Integrated,
+            board as UNBdevBoard.Board,
             UNBdevBoard.Port.BuiltIn,
             UNBdevBoard.EventIndex.MicrophoneThreshold), 0, function () {
                 handler()
-                clearThresholdFlag()
+                clearThresholdFlag(board)
             })
-        clearThresholdFlag()
+        clearThresholdFlag(board)
     }
 }
