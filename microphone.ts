@@ -60,7 +60,7 @@ namespace UNBdevBoardMic {
     export function setEnabled(state: State, board: number = 0): void {
         setThreshold(currentThreshold, board)
         command(MicrophoneFunction.Enable, [state], board)
-        updateBaseline()
+        updateBaseline(board)
     }
 
     /** Recalculate the microphone's ambient-sound baseline. */
