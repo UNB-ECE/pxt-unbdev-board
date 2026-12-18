@@ -78,7 +78,7 @@ namespace UNBdevMotor {
         return pins.createBufferFromArray([motor, direction, safeSpeed(speed)])
     }
 
-    function send(motor: Motor, direction: Direction, speed: number): void {
+    function send(motor: Motor, direction: Direction, speed: number, board: number): void {
         const commandedSpeed = direction == Direction.Brake ? 0 : safeSpeed(speed)
         if (motor == Motor.Left) {
             simLeftDirection = direction
@@ -93,7 +93,7 @@ namespace UNBdevMotor {
             UNBdevBoard.Module.Motor,
             MotorFunction.Set,
             buildPayload(motor, direction, speed),
-            UNBdevBoard.Board.Integrated,
+            board as UNBdevBoard.Board,
             UNBdevBoard.Port.BuiltIn
         )
         UNBdevSimx.sendMotor(motor, direction, commandedSpeed)
@@ -104,13 +104,13 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=100
     //% help=github:unbdev-board/docs/reference/motors/enable
-    export function enable(state: State): void {
+    export function enable(state: State, board: number = 0): void {
         UNBdevBoard.sendData(
             UNBdevBoard.Pin.PWM,
             UNBdevBoard.Module.Motor,
             MotorFunction.Enable,
             [state],
-            UNBdevBoard.Board.Integrated,
+            board as UNBdevBoard.Board,
             UNBdevBoard.Port.BuiltIn
         )
         simDriverEnabled = state == State.Enabled
@@ -124,8 +124,8 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=95
     //% help=github:unbdev-board/docs/reference/motors/run
-    export function run(motor: Motor, direction: Direction, speed: number): void {
-        send(motor, direction, speed)
+    export function run(motor: Motor, direction: Direction, speed: number, board: number = 0): void {
+        send(motor, direction, speed, board)
     }
 
     /** Set one motor using signed speed (-100 backward to 100 forward). */
@@ -135,9 +135,9 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=90
     //% help=github:unbdev-board/docs/reference/motors/set-speed
-    export function setSpeed(motor: Motor, speed: number): void {
+    export function setSpeed(motor: Motor, speed: number, board: number = 0): void {
         speed = Math.round(Math.constrain(speed, -100, 100))
-        if (speed == 0) send(motor, Direction.Brake, 0)
+        if (speed == 0) send(motor, Direction.Brake, 0, board)
         else send(motor, speed > 0 ? Direction.Forward : Direction.Backward,
             Math.abs(speed))
     }
@@ -149,9 +149,9 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=85
     //% help=github:unbdev-board/docs/reference/motors/set-both-speeds
-    export function setBothSpeeds(speed: number): void {
-        setSpeed(Motor.Left, speed)
-        setSpeed(Motor.Right, speed)
+    export function setBothSpeeds(speed: number, board: number = 0): void {
+        setSpeed(Motor.Left, speed, board)
+        setSpeed(Motor.Right, speed, board)
     }
 
     /** Run one motor for a duration, then brake it. */
@@ -163,10 +163,10 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=80
     //% help=github:unbdev-board/docs/reference/motors/run-for
-    export function runFor(motor: Motor, speed: number, duration: number): void {
-        setSpeed(motor, speed)
+    export function runFor(motor: Motor, speed: number, duration: number, board: number = 0): void {
+        setSpeed(motor, speed, board)
         basic.pause(safeDuration(duration))
-        stop(motor)
+        stop(motor, board)
     }
 
     /** Run both motors for a duration, then brake both. */
@@ -178,10 +178,10 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=75
     //% help=github:unbdev-board/docs/reference/motors/run-both-for
-    export function runBothFor(speed: number, duration: number): void {
-        setBothSpeeds(speed)
+    export function runBothFor(speed: number, duration: number, board: number = 0): void {
+        setBothSpeeds(speed, board)
         basic.pause(safeDuration(duration))
-        stopAll()
+        stopAll(board)
     }
 
     /** Brake one motor. */
@@ -189,8 +189,8 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor"
     //% weight=70
     //% help=github:unbdev-board/docs/reference/motors/stop
-    export function stop(motor: Motor): void {
-        send(motor, Direction.Brake, 0)
+    export function stop(motor: Motor, board: number = 0): void {
+        send(motor, Direction.Brake, 0, board)
     }
 
     /** Brake both motors. */
@@ -198,8 +198,8 @@ namespace UNBdevMotor {
     //% blockNamespace=UNBDev subcategory="Motor" advanced=true
     //% weight=65
     //% help=github:unbdev-board/docs/reference/motors/stop-all
-    export function stopAll(): void {
-        stop(Motor.Left)
-        stop(Motor.Right)
+    export function stopAll(board: number = 0): void {
+        stop(Motor.Left, board)
+        stop(Motor.Right, board)
     }
 }
