@@ -15,10 +15,9 @@ namespace UNBdevBoardWiFi {
 
     class Subscription {
         constructor(public topic: string, public type: DataType,
-            public handler: (value: any) => void) { }
+            public handler: (value: any) => void, public board: number) { }
     }
 
-    const BOARD = UNBdevBoard.Board.Integrated
     const PORT = UNBdevBoard.Port.BuiltIn
     const TIMEOUT = 30000
     let error = ErrorCode.None
@@ -39,16 +38,16 @@ namespace UNBdevBoardWiFi {
         return value != null && value.length > 0 && value.indexOf("\r") < 0 && value.indexOf("\n") < 0
     }
 
-    function available(): string {
-        return UNBdevBoard.uartAvailable(BOARD, PORT) > 0
-            ? UNBdevBoard.uartReadString(BOARD, PORT) : ""
+    function available(board: number = 0): string {
+        return UNBdevBoard.uartAvailable(board as UNBdevBoard.Board, PORT) > 0
+            ? UNBdevBoard.uartReadString(board as UNBdevBoard.Board, PORT) : ""
     }
 
-    function waitFor(expected: string, timeout: number): boolean {
+    function waitFor(expected: string, timeout: number, board: number = 0): boolean {
         const start = input.runningTime()
         response = ""
         while (input.runningTime() - start < timeout) {
-            response += available()
+            response += available(board)
             if (response.indexOf(expected) >= 0) {
                 error = ErrorCode.None
                 return true
@@ -60,11 +59,11 @@ namespace UNBdevBoardWiFi {
         return fail(ErrorCode.Timeout)
     }
 
-    function command(text: string, expected: string, timeout: number): boolean {
+    function command(text: string, expected: string, timeout: number, board: number = 0): boolean {
         commandActive = true
-        UNBdevBoard.uartClear(BOARD, PORT)
-        UNBdevBoard.uartWriteString(text + "\r\n", BOARD, PORT)
-        const result = waitFor(expected, timeout)
+        UNBdevBoard.uartClear(board as UNBdevBoard.Board, PORT)
+        UNBdevBoard.uartWriteString(text + "\r\n", board as UNBdevBoard.Board, PORT)
+        const result = waitFor(expected, timeout, board)
         commandActive = false
         return result
     }
@@ -116,33 +115,33 @@ namespace UNBdevBoardWiFi {
         return packet
     }
 
-    function send(packet: Buffer): boolean {
+    function send(packet: Buffer, board: number = 0): boolean {
         if (!packet || packet.length == 0) return fail(ErrorCode.PacketTooLarge)
         if (!command("AT+CIPSEND=0," + packet.length, ">", TIMEOUT)) return false
         commandActive = true
-        UNBdevBoard.uartClear(BOARD, PORT)
-        UNBdevBoard.uartWriteBuffer(packet, BOARD, PORT)
-        const result = waitFor("SEND OK", TIMEOUT)
+        UNBdevBoard.uartClear(board as UNBdevBoard.Board, PORT)
+        UNBdevBoard.uartWriteBuffer(packet, board as UNBdevBoard.Board, PORT)
+        const result = waitFor("SEND OK", TIMEOUT, board)
         commandActive = false
         return result
     }
 
     // Wait for an MQTT acknowledgement wrapped by ESP-AT +IPD. SEND OK alone
     // confirms only UART-to-ESP transmission, not broker acceptance.
-    function waitForAck(packetType: number, timeout: number): boolean {
+    function waitForAck(packetType: number, timeout: number, board: number = 0): boolean {
         commandActive = true
-        const result = waitForAckExclusive(packetType, timeout)
+        const result = waitForAckExclusive(packetType, timeout, board)
         commandActive = false
         return result
     }
 
     // Keep every return inside this helper so the wrapper always releases the
     // UART dispatcher guard, including malformed, rejected, and timeout paths.
-    function waitForAckExclusive(packetType: number, timeout: number): boolean {
+    function waitForAckExclusive(packetType: number, timeout: number, board: number = 0): boolean {
         let pending = response
         const start = input.runningTime()
         while (input.runningTime() - start < timeout) {
-            pending += available()
+            pending += available(board)
             const ipd = pending.indexOf("+IPD,0,")
             if (ipd < 0) { basic.pause(20); continue }
             const colon = pending.indexOf(":", ipd)
@@ -177,28 +176,28 @@ namespace UNBdevBoardWiFi {
     //% block="UNBdev.board connect to Wi-Fi $ssid with password $password"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=100
     //% help=github:unbdev-board/docs/reference/wifi/connect-wi-fi
-    export function connectWiFi(ssid: string, password: string): boolean {
+    export function connectWiFi(ssid: string, password: string, board: number = 0): boolean {
         if (!valid(ssid) || !valid(password) || ssid.indexOf("\"") >= 0 ||
             password.indexOf("\"") >= 0 || ssid.indexOf("\\") >= 0 ||
             password.indexOf("\\") >= 0) return fail(ErrorCode.InvalidArgument)
         UNBdevBoard.setPinDirection(UNBdevBoard.Pin.CS,
-            UNBdevBoard.PinDirection.Output, BOARD, PORT)
-        UNBdevBoard.digitalWrite(UNBdevBoard.Pin.CS, 0, BOARD, PORT)
-        UNBdevBoard.digitalWrite(UNBdevBoard.Pin.CS, 1, BOARD, PORT)
+            UNBdevBoard.PinDirection.Output, board as UNBdevBoard.Board, PORT)
+        UNBdevBoard.digitalWrite(UNBdevBoard.Pin.CS, 0, board as UNBdevBoard.Board, PORT)
+        UNBdevBoard.digitalWrite(UNBdevBoard.Pin.CS, 1, board as UNBdevBoard.Board, PORT)
         basic.pause(1000)
-        if (!command("AT+CWMODE=1", "OK", TIMEOUT) ||
-            !command("AT+CIPMUX=1", "OK", TIMEOUT)) return false
+        if (!command("AT+CWMODE=1", "OK", TIMEOUT, board) ||
+            !command("AT+CIPMUX=1", "OK", TIMEOUT, board)) return false
         // This credential-bearing command is neither retained nor logged.
-        if (!command("AT+CWJAP=\"" + ssid + "\",\"" + password + "\"", "OK", TIMEOUT)) return false
-        return isConnected()
+        if (!command("AT+CWJAP=\"" + ssid + "\",\"" + password + "\"", "OK", TIMEOUT, board)) return false
+        return isConnected(board)
     }
 
     //% blockId=unb_wifi_is_connected
     //% block="UNBdev.board Wi-Fi is connected"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=90
     //% help=github:unbdev-board/docs/reference/wifi/is-connected
-    export function isConnected(): boolean {
-        if (!command("AT+CIPSTATUS", "OK", TIMEOUT)) return false
+    export function isConnected(board: number = 0): boolean {
+        if (!command("AT+CIPSTATUS", "OK", TIMEOUT, board)) return false
         const marker = response.indexOf("STATUS:")
         if (marker < 0 || marker + 7 >= response.length) return fail(ErrorCode.MalformedResponse)
         const status = parseInt(response.substr(marker + 7, 1))
@@ -210,18 +209,18 @@ namespace UNBdevBoardWiFi {
     //% block="UNBdev.board disconnect Wi-Fi"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=80
     //% help=github:unbdev-board/docs/reference/wifi/disconnect
-    export function disconnect(): boolean {
+    export function disconnect(board: number = 0): boolean {
         connected = false
-        return command("AT+CWQAP", "OK", TIMEOUT)
+        return command("AT+CWQAP", "OK", TIMEOUT, board)
     }
 
     //% blockId=unb_wifi_restart
     //% block="UNBdev.board restart Wi-Fi"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=70 advanced=true
     //% help=github:unbdev-board/docs/reference/wifi/restart
-    export function restart(): boolean {
+    export function restart(board: number = 0): boolean {
         connected = false
-        const result = command("AT+RST", "ready", 10000)
+        const result = command("AT+RST", "ready", 10000, board)
         basic.pause(500)
         return result
     }
@@ -231,8 +230,8 @@ namespace UNBdevBoardWiFi {
     //% block="UNBdev.board Wi-Fi firmware version"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=60 advanced=true
     //% help=github:unbdev-board/docs/reference/wifi/firmware-version
-    export function firmwareVersion(): string {
-        if (!command("AT+GMR", "OK", 3000)) return ""
+    export function firmwareVersion(board: number = 0): string {
+        if (!command("AT+GMR", "OK", 3000, board)) return ""
         let value = response
         const echo = value.indexOf("AT+GMR")
         if (echo >= 0) value = value.substr(echo + 6)
@@ -248,20 +247,20 @@ namespace UNBdevBoardWiFi {
     //% block="UNBdev.board MQTT connect to server $server"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=55
     //% help=github:unbdev-board/docs/reference/wifi/connect-mqtt
-    export function connectMQTT(server: string): boolean {
+    export function connectMQTT(server: string, board: number = 0): boolean {
         if (!valid(server) || server.indexOf("\"") >= 0) return fail(ErrorCode.InvalidArgument)
-        if (!isConnected()) return false
-        if (!command("AT+CIPSTART=0,\"TCP\",\"" + server + "\",1883,30", "OK", TIMEOUT)) return false
-        if (!send(buildConnectPacket(control.deviceSerialNumber().toString()))) return false
-        if (!waitForAck(0x20, TIMEOUT)) return false
+        if (!isConnected(board)) return false
+        if (!command("AT+CIPSTART=0,\"TCP\",\"" + server + "\",1883,30", "OK", TIMEOUT, board)) return false
+        if (!send(buildConnectPacket(control.deviceSerialNumber().toString()), board)) return false
+        if (!waitForAck(0x20, TIMEOUT, board)) return false
         connected = true
         for (let i = 0; i < subscriptions.length; i++) {
-            if (!subscribe(subscriptions[i].topic)) {
+            if (!subscribe(subscriptions[i].topic, board)) {
                 connected = false
                 return false
             }
         }
-        startPing()
+        startPing(board)
         return true
     }
 
@@ -269,20 +268,20 @@ namespace UNBdevBoardWiFi {
     //% block="UNBdev.board MQTT publish $data to topic $topic"
     //% blockNamespace=UNBDev subcategory="WiFi" weight=50
     //% help=github:unbdev-board/docs/reference/wifi/publish
-    export function publish(topic: string, data: any): boolean {
+    export function publish(topic: string, data: any, board: number = 0): boolean {
         if (!connected) return fail(ErrorCode.NotConnected)
         let value = ""
         if (typeof data == "string") value = data
         else if (typeof data == "number") value = data.toString()
         else return fail(ErrorCode.InvalidArgument)
-        const result = send(buildPublishPacket(topic, value))
+        const result = send(buildPublishPacket(topic, value), board)
         if (!result) connected = false
         return result
     }
 
-    function subscribe(topic: string): boolean {
+    function subscribe(topic: string, board: number = 0): boolean {
         if (!connected) return fail(ErrorCode.NotConnected)
-        if (!send(buildSubscribePacket(topic))) return false
+        if (!send(buildSubscribePacket(topic), board)) return false
         return waitForAck(0x90, TIMEOUT)
     }
 
@@ -292,26 +291,26 @@ namespace UNBdevBoardWiFi {
     //% blockNamespace=UNBDev subcategory="WiFi" weight=45
     //% help=github:unbdev-board/docs/reference/wifi/on-message
     export function onMessage(topic: string, type: DataType,
-        handler: (value: any) => void): void {
+        handler: (value: any) => void, board: number = 0): void {
         if (!valid(topic) || !handler) { error = ErrorCode.InvalidArgument; return }
-        subscriptions.push(new Subscription(topic, type, handler))
+        subscriptions.push(new Subscription(topic, type, handler, board))
         if (!eventStarted) {
-            UNBdevBoard.enableEvent(UNBdevBoard.EventMask.UartReceive, BOARD, PORT)
-            control.onEvent(UNBdevBoard.eventBusSource(BOARD, PORT,
-                UNBdevBoard.EventIndex.UartReceive), 0, dispatch)
+            UNBdevBoard.enableEvent(UNBdevBoard.EventMask.UartReceive, board as UNBdevBoard.Board, PORT)
+            control.onEvent(UNBdevBoard.eventBusSource(board as UNBdevBoard.Board, PORT,
+                UNBdevBoard.EventIndex.UartReceive), 0, function () { dispatch(board) })
             eventStarted = true
         }
         subscribe(topic)
     }
 
-    function dispatch(): void {
+    function dispatch(board: number = 0): void {
         if (commandActive) return
-        rx += available()
+        rx += available(board)
         if (rx.length > 768) rx = ""
-        while (parseOne()) { }
+        while (parseOne(board)) { }
     }
 
-    function parseOne(): boolean {
+    function parseOne(board: number = 0): boolean {
         const ipd = rx.indexOf("+IPD,0,")
         if (ipd < 0) return false
         const colon = rx.indexOf(":", ipd)
@@ -335,20 +334,20 @@ namespace UNBdevBoardWiFi {
         const payload = packet.substr(4 + length)
         for (let i = 0; i < subscriptions.length; i++) {
             const item = subscriptions[i]
-            if (item.topic == topic)
+            if (item.topic == topic && item.board == board)
                 item.handler(item.type == DataType.Number ? parseFloat(payload) : payload)
         }
         error = ErrorCode.None
         return rx.length > 0
     }
 
-    function startPing(): void {
+    function startPing(board: number = 0): void {
         if (pingStarted) return
         pingStarted = true
         control.runInParallel(function () {
             while (pingStarted) {
                 basic.pause(30000)
-                if (connected && !send(pins.createBufferFromArray([0xc0, 0]))) connected = false
+                if (connected && !send(pins.createBufferFromArray([0xc0, 0]), board)) connected = false
             }
         })
     }
