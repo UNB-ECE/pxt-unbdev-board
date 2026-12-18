@@ -47,7 +47,6 @@ namespace UNBdevBLiXel {
     const BYTES_PER_PIXEL = 3
     const STRIP_PIN = UNBdevBoard.Pin.PWM
     const STRIP_PORT = UNBdevBoard.Port.BuiltIn
-    const STRIP_BOARD = UNBdevBoard.Board.Integrated
 
     enum FunctionId {
         Show = 0x03,
@@ -62,17 +61,17 @@ namespace UNBdevBLiXel {
     let selectedColour = UNBdevBLiXelColour.Purple
     let brightness = 255
 
-    function show(): void {
+    function show(board: number): void {
         UNBdevBoard.sendCommand(STRIP_PIN, UNBdevBoard.Module.BLiXel,
-            FunctionId.Show, STRIP_BOARD, STRIP_PORT)
+            FunctionId.Show, board as UNBdevBoard.Board, STRIP_PORT)
         // Every public BLiXel operation funnels through here after updating
         // the buffer, so the simulator sees exactly what the controller does.
         UNBdevSimx.sendBlixel()
     }
 
-    function writeBuffer(): void {
+    function writeBuffer(board: number): void {
         UNBdevBoard.sendBuffer(STRIP_PIN, UNBdevBoard.Module.BLiXel,
-            FunctionId.WriteBuffer, pixels, STRIP_BOARD, STRIP_PORT)
+            FunctionId.WriteBuffer, pixels, board as UNBdevBoard.Board, STRIP_PORT)
     }
 
     function writePixel(index: number, colour: number): void {
@@ -95,7 +94,7 @@ namespace UNBdevBLiXel {
     //% blockNamespace=UNBDev subcategory="BLiXel"
     //% weight=100 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/set-all
-    export function setAll(colour: number): void {
+    export function setAll(colour: number, board: number = 0): void {
         colour &= 0xffffff
         selectedColour = colour
         for (let i = 0; i < PIXEL_COUNT; i++) writePixel(i, colour)
@@ -103,8 +102,8 @@ namespace UNBdevBLiXel {
         const payload = pins.createBuffer(4)
         payload.setNumber(NumberFormat.UInt32LE, 0, colour)
         UNBdevBoard.sendBuffer(STRIP_PIN, UNBdevBoard.Module.BLiXel,
-            FunctionId.SetColour, payload, STRIP_BOARD, STRIP_PORT)
-        show()
+            FunctionId.SetColour, payload, board as UNBdevBoard.Board, STRIP_PORT)
+        show(board)
     }
 
     /** Set one integrated BLiXel to a colour. */
@@ -114,7 +113,7 @@ namespace UNBdevBLiXel {
     //% blockNamespace=UNBDev subcategory="BLiXel"
     //% weight=90 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/set-pixel
-    export function setPixel(index: UNBdevBLiXelIndex, colour: number): void {
+    export function setPixel(index: UNBdevBLiXelIndex, colour: number, board: number = 0): void {
         const pixel = Math.clamp(0, PIXEL_COUNT - 1, index)
         colour &= 0xffffff
         writePixel(pixel, colour)
@@ -123,8 +122,8 @@ namespace UNBdevBLiXel {
         payload.setNumber(NumberFormat.UInt32LE, 0, colour)
         payload.setNumber(NumberFormat.UInt8LE, 4, pixel)
         UNBdevBoard.sendBuffer(STRIP_PIN, UNBdevBoard.Module.BLiXel,
-            FunctionId.SetPixel, payload, STRIP_BOARD, STRIP_PORT)
-        show()
+            FunctionId.SetPixel, payload, board as UNBdevBoard.Board, STRIP_PORT)
+        show(board)
     }
 
     /** Turn off all five integrated BLiXels. */
@@ -133,12 +132,12 @@ namespace UNBdevBLiXel {
     //% blockNamespace=UNBDev subcategory="BLiXel"
     //% weight=80 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/clear
-    export function clear(): void {
+    export function clear(board: number = 0): void {
         pixels.fill(0)
         selectedColour = UNBdevBLiXelColour.Black
         UNBdevBoard.sendCommand(STRIP_PIN, UNBdevBoard.Module.BLiXel,
-            FunctionId.Clear, STRIP_BOARD, STRIP_PORT)
-        show()
+            FunctionId.Clear, board as UNBdevBoard.Board, STRIP_PORT)
+        show(board)
     }
 
     /** Set BLiXel brightness from 0 to 100 percent. */
@@ -148,12 +147,12 @@ namespace UNBdevBLiXel {
     //% blockNamespace=UNBDev subcategory="BLiXel"
     //% weight=70 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/set-brightness
-    export function setBrightness(percent: number): void {
+    export function setBrightness(percent: number, board: number = 0): void {
         brightness = Math.clamp(0, 255, Math.round(percent * 2.55))
-        writeBuffer()
+        writeBuffer(board)
         UNBdevBoard.sendData(STRIP_PIN, UNBdevBoard.Module.BLiXel,
-            FunctionId.SetBrightness, [brightness], STRIP_BOARD, STRIP_PORT)
-        show()
+            FunctionId.SetBrightness, [brightness], board as UNBdevBoard.Board, STRIP_PORT)
+        show(board)
     }
 
     /** Shift colours right, clearing newly exposed BLiXels. */
@@ -163,13 +162,13 @@ namespace UNBdevBLiXel {
     //% blockNamespace=UNBDev subcategory="BLiXel"
     //% weight=60 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/shift
-    export function shift(offset: number = 1): void {
+    export function shift(offset: number = 1, board: number = 0): void {
         const amount = Math.clamp(0, PIXEL_COUNT, Math.round(offset))
         for (let i = PIXEL_COUNT - 1; i >= 0; i--) {
             writePixel(i, i >= amount ? readPixel(i - amount) : 0)
         }
-        writeBuffer()
-        show()
+        writeBuffer(board)
+        show(board)
     }
 
     /** Rotate colours right, wrapping them around the five BLiXels. */
@@ -179,7 +178,7 @@ namespace UNBdevBLiXel {
     //% blockNamespace=UNBDev subcategory="BLiXel"
     //% weight=50 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/rotate
-    export function rotate(offset: number = 1): void {
+    export function rotate(offset: number = 1, board: number = 0): void {
         let amount = Math.round(offset) % PIXEL_COUNT
         if (amount < 0) amount += PIXEL_COUNT
         if (amount == 0) return
@@ -195,8 +194,8 @@ namespace UNBdevBLiXel {
             pixels.setNumber(NumberFormat.UInt8LE, i * 3 + 2,
                 old.getNumber(NumberFormat.UInt8LE, source * 3 + 2))
         }
-        writeBuffer()
-        show()
+        writeBuffer(board)
+        show(board)
     }
 
     /** Display a five-step bar graph using the last selected colour. */
@@ -208,7 +207,7 @@ namespace UNBdevBLiXel {
     //% weight=40 blockGap=8
     //% help=github:unbdev-board/docs/reference/blixel/show-bar-graph
     export function showBarGraph(value: number, maximum: number,
-        minimum: number = 0): void {
+        minimum: number = 0, board: number = 0): void {
         const count = barGraphCount(value, maximum, minimum)
         const scaled = rgb(
             (red(selectedColour) * brightness) >> 8,
@@ -217,8 +216,8 @@ namespace UNBdevBLiXel {
         for (let i = 0; i < PIXEL_COUNT; i++) {
             writePixel(i, i < count ? scaled : 0)
         }
-        writeBuffer()
-        show()
+        writeBuffer(board)
+        show(board)
     }
 
     /** Convert red, green and blue channels into a colour. */
