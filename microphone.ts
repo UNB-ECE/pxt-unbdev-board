@@ -24,8 +24,8 @@ namespace UNBdevBoardMic {
         Enabled = 1
     }
 
-    let currentThreshold = DEFAULT_THRESHOLD
-    let initialized = false
+    let currentThreshold: number[] = []
+    let initialized: boolean[] = []
 
     function command(functionId: MicrophoneFunction, data: number[] = null, board: number = 0): void {
         if (data) {
@@ -46,9 +46,9 @@ namespace UNBdevBoardMic {
     }
 
     function initialize(board: number): void {
-        if (initialized) return
+        if (initialized[board]) return
         setEnabled(State.Enabled, board)
-        initialized = true
+        initialized[board] = true
     }
 
     /** Enable or disable the microphone built into UNBdev.board. */
@@ -58,7 +58,7 @@ namespace UNBdevBoardMic {
     //% weight=60
     //% help=github:unbdev-board/docs/reference/microphone/set-enabled
     export function setEnabled(state: State, board: number = 0): void {
-        setThreshold(currentThreshold, board)
+        setThreshold(currentThreshold[board] || DEFAULT_THRESHOLD, board)
         command(MicrophoneFunction.Enable, [state], board)
         updateBaseline(board)
     }
@@ -93,7 +93,7 @@ namespace UNBdevBoardMic {
     //% help=github:unbdev-board/docs/reference/microphone/set-threshold
     export function setThreshold(threshold: number, board: number = 0): void {
         threshold = Math.round(Math.constrain(threshold, 1, 65535))
-        currentThreshold = threshold
+        currentThreshold[board] = threshold
         command(MicrophoneFunction.SetThreshold,
             [threshold & 0xff, (threshold >> 8) & 0xff], board)
     }
