@@ -117,7 +117,7 @@ namespace UNBdevBoardWiFi {
 
     function send(packet: Buffer, board: number = 0): boolean {
         if (!packet || packet.length == 0) return fail(ErrorCode.PacketTooLarge)
-        if (!command("AT+CIPSEND=0," + packet.length, ">", TIMEOUT)) return false
+        if (!command("AT+CIPSEND=0," + packet.length, ">", TIMEOUT, board)) return false
         commandActive = true
         UNBdevBoard.uartClear(board as UNBdevBoard.Board, PORT)
         UNBdevBoard.uartWriteBuffer(packet, board as UNBdevBoard.Board, PORT)
@@ -255,7 +255,7 @@ namespace UNBdevBoardWiFi {
         if (!waitForAck(0x20, TIMEOUT, board)) return false
         connected = true
         for (let i = 0; i < subscriptions.length; i++) {
-            if (!subscribe(subscriptions[i].topic, board)) {
+            if (subscriptions[i].board == board && !subscribe(subscriptions[i].topic, board)) {
                 connected = false
                 return false
             }
@@ -282,7 +282,7 @@ namespace UNBdevBoardWiFi {
     function subscribe(topic: string, board: number = 0): boolean {
         if (!connected) return fail(ErrorCode.NotConnected)
         if (!send(buildSubscribePacket(topic), board)) return false
-        return waitForAck(0x90, TIMEOUT)
+        return waitForAck(0x90, TIMEOUT, board)
     }
 
     //% blockId=unb_mqtt_on_message
@@ -300,7 +300,7 @@ namespace UNBdevBoardWiFi {
                 UNBdevBoard.EventIndex.UartReceive), 0, function () { dispatch(board) })
             eventStarted = true
         }
-        subscribe(topic)
+        if (connected) subscribe(topic, board)
     }
 
     function dispatch(board: number = 0): void {
