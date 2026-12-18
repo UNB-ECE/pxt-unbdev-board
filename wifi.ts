@@ -21,8 +21,8 @@ namespace UNBdevBoardWiFi {
     const PORT = UNBdevBoard.Port.BuiltIn
     const TIMEOUT = 30000
     let error = ErrorCode.None
-    let response = ""
-    let rx = ""
+    let response: string[] = []
+    let rx: string[] = []
     let connected: boolean[] = []
     let subscriptions: Subscription[] = []
     let eventStarted: boolean[] = []
@@ -45,14 +45,14 @@ namespace UNBdevBoardWiFi {
 
     function waitFor(expected: string, timeout: number, board: number = 0): boolean {
         const start = input.runningTime()
-        response = ""
+        response[board] = ""
         while (input.runningTime() - start < timeout) {
-            response += available(board)
-            if (response.indexOf(expected) >= 0) {
+            response[board] += available(board)
+            if (response[board].indexOf(expected) >= 0) {
                 error = ErrorCode.None
                 return true
             }
-            if (response.indexOf("ERROR") >= 0 || response.indexOf("FAIL") >= 0)
+            if (response[board].indexOf("ERROR") >= 0 || response[board].indexOf("FAIL") >= 0)
                 return fail(ErrorCode.Rejected)
             basic.pause(20)
         }
@@ -138,7 +138,7 @@ namespace UNBdevBoardWiFi {
     // Keep every return inside this helper so the wrapper always releases the
     // UART dispatcher guard, including malformed, rejected, and timeout paths.
     function waitForAckExclusive(packetType: number, timeout: number, board: number = 0): boolean {
-        let pending = response
+        let pending = response[board]
         const start = input.runningTime()
         while (input.runningTime() - start < timeout) {
             pending += available(board)
@@ -198,9 +198,9 @@ namespace UNBdevBoardWiFi {
     //% help=github:unbdev-board/docs/reference/wifi/is-connected
     export function isConnected(board: number = 0): boolean {
         if (!command("AT+CIPSTATUS", "OK", TIMEOUT, board)) return false
-        const marker = response.indexOf("STATUS:")
+        const marker = response[board].indexOf("STATUS:")
         if (marker < 0 || marker + 7 >= response.length) return fail(ErrorCode.MalformedResponse)
-        const status = parseInt(response.substr(marker + 7, 1))
+        const status = parseInt(response[board].substr(marker + 7, 1))
         if (status == 2 || status == 3) { error = ErrorCode.None; return true }
         return fail(ErrorCode.NotConnected)
     }
@@ -232,7 +232,7 @@ namespace UNBdevBoardWiFi {
     //% help=github:unbdev-board/docs/reference/wifi/firmware-version
     export function firmwareVersion(board: number = 0): string {
         if (!command("AT+GMR", "OK", 3000, board)) return ""
-        let value = response
+        let value = response[board]
         const echo = value.indexOf("AT+GMR")
         if (echo >= 0) value = value.substr(echo + 6)
         const ok = value.indexOf("\r\nOK")
@@ -306,29 +306,29 @@ namespace UNBdevBoardWiFi {
     function dispatch(board: number = 0): void {
         if (commandActive) return
         rx += available(board)
-        if (rx.length > 768) rx = ""
+        if (rx[board].length > 768) rx[board] = ""
         while (parseOne(board)) { }
     }
 
     function parseOne(board: number = 0): boolean {
-        const ipd = rx.indexOf("+IPD,0,")
+        const ipd = rx[board].indexOf("+IPD,0,")
         if (ipd < 0) return false
-        const colon = rx.indexOf(":", ipd)
+        const colon = rx[board].indexOf(":", ipd)
         if (colon < 0) return false
-        const size = parseInt(rx.substr(ipd + 7, colon - ipd - 7))
+        const size = parseInt(rx[board].substr(ipd + 7, colon - ipd - 7))
         if (isNaN(size) || size <= 0) {
-            rx = rx.substr(colon + 1); error = ErrorCode.MalformedResponse
-            return rx.length > 0
+            rx[board] = rx[board].substr(colon + 1); error = ErrorCode.MalformedResponse
+            return rx[board].length > 0
         }
-        if (rx.length < colon + 1 + size) return false
-        const packet = rx.substr(colon + 1, size)
-        rx = rx.substr(colon + 1 + size)
+        if (rx[board].length < colon + 1 + size) return false
+        const packet = rx[board].substr(colon + 1, size)
+        rx[board] = rx[board].substr(colon + 1 + size)
         if (packet.length < 4 || (packet.charCodeAt(0) & 0xf0) != 0x30) {
-            error = ErrorCode.MalformedResponse; return rx.length > 0
+            error = ErrorCode.MalformedResponse; return rx[board].length > 0
         }
         const length = packet.charCodeAt(2) * 256 + packet.charCodeAt(3)
         if (length <= 0 || 4 + length > packet.length) {
-            error = ErrorCode.MalformedResponse; return rx.length > 0
+            error = ErrorCode.MalformedResponse; return rx[board].length > 0
         }
         const topic = packet.substr(4, length)
         const payload = packet.substr(4 + length)
@@ -338,7 +338,7 @@ namespace UNBdevBoardWiFi {
                 item.handler(item.type == DataType.Number ? parseFloat(payload) : payload)
         }
         error = ErrorCode.None
-        return rx.length > 0
+        return rx[board].length > 0
     }
 
     function startPing(board: number = 0): void {
