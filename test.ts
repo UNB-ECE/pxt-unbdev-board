@@ -103,33 +103,33 @@ if (false) {
 if (false) {
     UNBdevClick.writePin(
         UNBdevClick.ClickPin.RST, 1,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.A)
+        UNBdevClick.Socket.A, UNBdevClick.BoardID.Integrated)
     let clickDigital = UNBdevClick.digitalReadPin(
         UNBdevClick.ClickPin.INT,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.A)
+        UNBdevClick.Socket.A, UNBdevClick.BoardID.Integrated)
     let clickAnalog = UNBdevClick.analogReadPin(
         UNBdevClick.AnalogSignal.AN,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.B)
+        UNBdevClick.Socket.B, UNBdevClick.BoardID.Integrated)
     UNBdevClick.setPinMode(
         UNBdevClick.ClickPin.INT, UNBdevClick.PinMode.Input,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.B)
+        UNBdevClick.Socket.B, UNBdevClick.BoardID.Integrated)
     UNBdevClick.setPinPull(
         UNBdevClick.ClickPin.INT, UNBdevClick.PinPull.Up,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.A)
+        UNBdevClick.Socket.A, UNBdevClick.BoardID.Integrated)
     UNBdevClick.setPwmDuty(
         UNBdevClick.PwmSignal.PWM, 50,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.B)
+        UNBdevClick.Socket.B, UNBdevClick.BoardID.Integrated)
     UNBdevClick.setPwmFrequency(
         UNBdevClick.PwmSignal.PWM, 1000,
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.A)
+        UNBdevClick.Socket.A, UNBdevClick.BoardID.Integrated)
     UNBdevClick.uartSendString(
-        "HELLO", UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.A)
+        "HELLO", UNBdevClick.Socket.A, UNBdevClick.BoardID.Integrated)
     let clickText = UNBdevClick.uartReadString(
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.B)
+        UNBdevClick.Socket.B, UNBdevClick.BoardID.Integrated)
     let clickAvailable = UNBdevClick.uartDataAvailable(
-        UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.A)
+        UNBdevClick.Socket.A, UNBdevClick.BoardID.Integrated)
     UNBdevClick.uartSetBaud(
-        115200, UNBdevClick.BoardID.Integrated, UNBdevClick.Socket.B)
+        115200, UNBdevClick.Socket.B, UNBdevClick.BoardID.Integrated)
 }
 
 // Pure enum mapping check: the public Click board selector must expose the
