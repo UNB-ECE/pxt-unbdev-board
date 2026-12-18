@@ -23,10 +23,10 @@ namespace UNBdevBoardWiFi {
     let error = ErrorCode.None
     let response = ""
     let rx = ""
-    let connected = false
+    let connected: boolean[] = []
     let subscriptions: Subscription[] = []
-    let eventStarted = false
-    let pingStarted = false
+    let eventStarted: boolean[] = []
+    let pingStarted: boolean[] = []
     let commandActive = false
 
     function fail(value: ErrorCode): boolean {
@@ -210,7 +210,7 @@ namespace UNBdevBoardWiFi {
     //% blockNamespace=UNBDev subcategory="WiFi" weight=80
     //% help=github:unbdev-board/docs/reference/wifi/disconnect
     export function disconnect(board: number = 0): boolean {
-        connected = false
+        connected[board] = false
         return command("AT+CWQAP", "OK", TIMEOUT, board)
     }
 
@@ -219,7 +219,7 @@ namespace UNBdevBoardWiFi {
     //% blockNamespace=UNBDev subcategory="WiFi" weight=70 advanced=true
     //% help=github:unbdev-board/docs/reference/wifi/restart
     export function restart(board: number = 0): boolean {
-        connected = false
+        connected[board] = false
         const result = command("AT+RST", "ready", 10000, board)
         basic.pause(500)
         return result
@@ -253,10 +253,10 @@ namespace UNBdevBoardWiFi {
         if (!command("AT+CIPSTART=0,\"TCP\",\"" + server + "\",1883,30", "OK", TIMEOUT, board)) return false
         if (!send(buildConnectPacket(control.deviceSerialNumber().toString()), board)) return false
         if (!waitForAck(0x20, TIMEOUT, board)) return false
-        connected = true
+        connected[board] = true
         for (let i = 0; i < subscriptions.length; i++) {
             if (subscriptions[i].board == board && !subscribe(subscriptions[i].topic, board)) {
-                connected = false
+                connected[board] = false
                 return false
             }
         }
@@ -269,18 +269,18 @@ namespace UNBdevBoardWiFi {
     //% blockNamespace=UNBDev subcategory="WiFi" weight=50
     //% help=github:unbdev-board/docs/reference/wifi/publish
     export function publish(topic: string, data: any, board: number = 0): boolean {
-        if (!connected) return fail(ErrorCode.NotConnected)
+        if (!connected[board]) return fail(ErrorCode.NotConnected)
         let value = ""
         if (typeof data == "string") value = data
         else if (typeof data == "number") value = data.toString()
         else return fail(ErrorCode.InvalidArgument)
         const result = send(buildPublishPacket(topic, value), board)
-        if (!result) connected = false
+        if (!result) connected[board] = false
         return result
     }
 
     function subscribe(topic: string, board: number = 0): boolean {
-        if (!connected) return fail(ErrorCode.NotConnected)
+        if (!connected[board]) return fail(ErrorCode.NotConnected)
         if (!send(buildSubscribePacket(topic), board)) return false
         return waitForAck(0x90, TIMEOUT, board)
     }
@@ -294,11 +294,11 @@ namespace UNBdevBoardWiFi {
         handler: (value: any) => void, board: number = 0): void {
         if (!valid(topic) || !handler) { error = ErrorCode.InvalidArgument; return }
         subscriptions.push(new Subscription(topic, type, handler, board))
-        if (!eventStarted) {
+        if (!eventStarted[board]) {
             UNBdevBoard.enableEvent(UNBdevBoard.EventMask.UartReceive, board as UNBdevBoard.Board, PORT)
             control.onEvent(UNBdevBoard.eventBusSource(board as UNBdevBoard.Board, PORT,
                 UNBdevBoard.EventIndex.UartReceive), 0, function () { dispatch(board) })
-            eventStarted = true
+            eventStarted[board] = true
         }
         if (connected) subscribe(topic, board)
     }
@@ -342,12 +342,12 @@ namespace UNBdevBoardWiFi {
     }
 
     function startPing(board: number = 0): void {
-        if (pingStarted) return
-        pingStarted = true
+        if (pingStarted[board]) return
+        pingStarted[board] = true
         control.runInParallel(function () {
-            while (pingStarted) {
+            while (pingStarted[board]) {
                 basic.pause(30000)
-                if (connected && !send(pins.createBufferFromArray([0xc0, 0]), board)) connected = false
+                if (connected[board] && !send(pins.createBufferFromArray([0xc0, 0]), board)) connected[board] = false
             }
         })
     }
