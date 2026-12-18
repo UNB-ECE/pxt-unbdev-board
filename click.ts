@@ -128,7 +128,7 @@ namespace UNBdevClick {
      * BoardID and UNBdevBoard.Board share the same numeric values by design; the
      * cast keeps the public block parameter decoupled from the internal enum.
      */
-    function asBoard(board: BoardID): UNBdevBoard.Board {
+    function asBoard(board: number): UNBdevBoard.Board {
         return board as number as UNBdevBoard.Board
     }
 
@@ -160,7 +160,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=100
     //% help=github:unbdev-board/docs/reference/control/write-pin
-    export function writePin(pin: ClickPin, value: number, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function writePin(pin: ClickPin, value: number, socket: Socket, board: number = 0): void {
         UNBdevBoard.digitalWrite(asPin(pin), value ? 1 : 0,
             asBoard(board), portFor(socket))
     }
@@ -170,7 +170,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=95
     //% help=github:unbdev-board/docs/reference/control/digital-read-pin
-    export function digitalReadPin(pin: ClickPin, socket: Socket, board: BoardID = BoardID.Integrated): number {
+    export function digitalReadPin(pin: ClickPin, socket: Socket, board: number = 0): number {
         return UNBdevBoard.digitalRead(asPin(pin),
             asBoard(board), portFor(socket))
     }
@@ -180,7 +180,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=90
     //% help=github:unbdev-board/docs/reference/control/analog-read-pin
-    export function analogReadPin(pin: AnalogSignal, socket: Socket, board: BoardID = BoardID.Integrated): number {
+    export function analogReadPin(pin: AnalogSignal, socket: Socket, board: number = 0): number {
         return UNBdevBoard.analogRead(asAnalogPin(pin),
             asBoard(board), portFor(socket))
     }
@@ -190,7 +190,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=85
     //% help=github:unbdev-board/docs/reference/control/set-pin-mode
-    export function setPinMode(pin: ClickPin, mode: PinMode, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function setPinMode(pin: ClickPin, mode: PinMode, socket: Socket, board: number = 0): void {
         UNBdevBoard.setPinDirection(asPin(pin), mode as number as UNBdevBoard.PinDirection,
             asBoard(board), portFor(socket))
     }
@@ -200,7 +200,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="Pins"
     //% weight=80
     //% help=github:unbdev-board/docs/reference/control/set-pin-pull
-    export function setPinPull(pin: ClickPin, pull: PinPull, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function setPinPull(pin: ClickPin, pull: PinPull, socket: Socket, board: number = 0): void {
         UNBdevBoard.setPull(asPin(pin), pull as number as UNBdevBoard.PullDirection,
             asBoard(board), portFor(socket))
     }
@@ -211,7 +211,7 @@ namespace UNBdevClick {
     //% percent.defl=50
     //% weight=70
     //% help=github:unbdev-board/docs/reference/control/set-pwm-duty
-    export function setPwmDuty(pin: PwmSignal, percent: number, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function setPwmDuty(pin: PwmSignal, percent: number, socket: Socket, board: number = 0): void {
         UNBdevBoard.setPwmDuty(asPwmPin(pin), percent,
             asBoard(board), portFor(socket))
     }
@@ -222,7 +222,7 @@ namespace UNBdevClick {
     //% frequency.defl=1000
     //% weight=65
     //% help=github:unbdev-board/docs/reference/control/set-pwm-frequency
-    export function setPwmFrequency(pin: PwmSignal, frequency: number, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function setPwmFrequency(pin: PwmSignal, frequency: number, socket: Socket, board: number = 0): void {
         UNBdevBoard.setPwmFrequency(asPwmPin(pin), frequency,
             asBoard(board), portFor(socket))
     }
@@ -232,7 +232,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="UART"
     //% weight=60
     //% help=github:unbdev-board/docs/reference/control/uart-send-string
-    export function uartSendString(text: string, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function uartSendString(text: string, socket: Socket, board: number = 0): void {
         UNBdevBoard.uartWriteString(text,
             asBoard(board), portFor(socket))
     }
@@ -242,7 +242,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="UART"
     //% weight=55
     //% help=github:unbdev-board/docs/reference/control/uart-read-string
-    export function uartReadString(socket: Socket, board: BoardID = BoardID.Integrated): string {
+    export function uartReadString(socket: Socket, board: number = 0): string {
         return UNBdevBoard.uartReadString(
             asBoard(board), portFor(socket))
     }
@@ -252,7 +252,7 @@ namespace UNBdevClick {
     //% blockNamespace=UNBDev subcategory="Control" group="UART"
     //% weight=50
     //% help=github:unbdev-board/docs/reference/control/uart-data-available
-    export function uartDataAvailable(socket: Socket, board: BoardID = BoardID.Integrated): boolean {
+    export function uartDataAvailable(socket: Socket, board: number = 0): boolean {
         return UNBdevBoard.uartAvailable(
             asBoard(board), portFor(socket)) > 0
     }
@@ -263,7 +263,7 @@ namespace UNBdevClick {
     //% baud.defl=115200
     //% weight=45
     //% help=github:unbdev-board/docs/reference/control/uart-set-baud
-    export function uartSetBaud(baud: number, socket: Socket, board: BoardID = BoardID.Integrated): void {
+    export function uartSetBaud(baud: number, socket: Socket, board: number = 0): void {
         UNBdevBoard.uartSetBaud(baud,
             asBoard(board), portFor(socket))
     }
