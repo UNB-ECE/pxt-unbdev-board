@@ -153,7 +153,7 @@ namespace UNBdevBoardWiFi {
             const consumed = colon + 1 + size
             pending = pending.substr(consumed)
             if ((packet.charCodeAt(0) & 0xf0) != packetType) {
-                rx += "+IPD,0," + size + ":" + packet
+                rx[board] = (rx[board] || "") + "+IPD,0," + size + ":" + packet
                 continue
             }
             if (packetType == 0x20) {
@@ -164,7 +164,7 @@ namespace UNBdevBoardWiFi {
                 if (packet.length < 5 || packet.charCodeAt(packet.length - 1) != 0)
                     return fail(ErrorCode.Rejected)
             }
-            if (pending.length > 0) rx += pending
+            if (pending.length > 0) rx[board] = (rx[board] || "") + pending
             error = ErrorCode.None
             return true
         }
@@ -199,7 +199,7 @@ namespace UNBdevBoardWiFi {
     export function isConnected(board: number = 0): boolean {
         if (!command("AT+CIPSTATUS", "OK", TIMEOUT, board)) return false
         const marker = response[board].indexOf("STATUS:")
-        if (marker < 0 || marker + 7 >= response.length) return fail(ErrorCode.MalformedResponse)
+        if (marker < 0 || marker + 7 >= response[board].length) return fail(ErrorCode.MalformedResponse)
         const status = parseInt(response[board].substr(marker + 7, 1))
         if (status == 2 || status == 3) { error = ErrorCode.None; return true }
         return fail(ErrorCode.NotConnected)
@@ -305,7 +305,7 @@ namespace UNBdevBoardWiFi {
 
     function dispatch(board: number = 0): void {
         if (commandActive) return
-        rx += available(board)
+        rx[board] = (rx[board] || "") + available(board)
         if (rx[board].length > 768) rx[board] = ""
         while (parseOne(board)) { }
     }
