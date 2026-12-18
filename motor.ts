@@ -139,7 +139,7 @@ namespace UNBdevMotor {
         speed = Math.round(Math.constrain(speed, -100, 100))
         if (speed == 0) send(motor, Direction.Brake, 0, board)
         else send(motor, speed > 0 ? Direction.Forward : Direction.Backward,
-            Math.abs(speed))
+            Math.abs(speed), board)
     }
 
     /** Set both motors using signed speed (-100 backward to 100 forward). */
